@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Voice Trainer – cele 5 voci</title>
+<meta name="theme-color" content="#1f2933">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%99%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f6f5f2; --card: #ffffff; --ink: #1f2933; --muted: #6b7280; --line: #e5e3de;
+    --ok: #2f9e44; --warn: #e8590c; --bad: #c92a2a; --accent: #1f2933;
+    --earth: #8B5A2B; --fire: #D9480F; --water: #1971C2; --metal: #495057; --air: #0CA678;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { padding: 18px 16px 8px; max-width: 760px; margin: 0 auto; }
+  header h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  nav { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav .in { display: flex; gap: 4px; max-width: 760px; margin: 0 auto; padding: 6px 10px; overflow-x: auto; }
+  nav button { flex: 0 0 auto; border: 0; background: transparent; padding: 8px 12px; border-radius: 999px;
+    font: inherit; font-size: 14px; color: var(--muted); cursor: pointer; }
+  nav button.on { background: var(--ink); color: #fff; }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 12px 80px; }
+  section[hidden] { display: none; }
+  .banner { background: #fff4e6; border: 1px solid #ffd8a8; border-radius: var(--radius); padding: 12px 14px; margin-bottom: 12px; font-size: 14px; }
+  .banner button { margin-top: 8px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  .card h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+  .chip { display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+  .gist { color: var(--muted); font-size: 14px; margin: 4px 0 10px; }
+  .text { font-size: 18px; line-height: 1.55; background: #fafaf8; border-left: 4px solid var(--line); padding: 10px 12px; border-radius: 6px; margin: 8px 0 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 10px 14px; border-radius: 10px;
+    font: inherit; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.rec { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .status { font-size: 14px; color: var(--muted); }
+  audio { width: 100%; margin-top: 8px; height: 36px; }
+  .result { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
+  .score { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .score .num { font-size: 34px; font-weight: 700; line-height: 1; }
+  .score .lbl { font-size: 13px; color: var(--muted); }
+  ul.crit { list-style: none; padding: 0; margin: 8px 0; }
+  ul.crit li { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; padding: 6px 0; border-bottom: 1px solid #f0efeb; font-size: 14px; }
+  ul.crit li .v { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tips { background: #f1f8ff; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 8px; }
+  .tips b { display: block; margin-bottom: 4px; }
+  .tips p { margin: 4px 0; }
+  .habits { background: #fff5f5; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 8px; }
+  canvas { width: 100%; height: 150px; display: block; margin-top: 10px; background: #fcfcfb; border: 1px solid var(--line); border-radius: 8px; }
+  .legend { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .legend span { display: inline-block; width: 10px; height: 3px; vertical-align: middle; margin: 0 4px 0 8px; }
+  textarea, select { width: 100%; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  textarea { min-height: 120px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 4px; border-bottom: 1px solid #f0efeb; }
+  th { color: var(--muted); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+  .stat { background: #fafaf8; border-radius: 10px; padding: 8px 10px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  details summary { cursor: pointer; font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .small { font-size: 13px; color: var(--muted); }
+  .bars { display: flex; align-items: flex-end; gap: 3px; height: 40px; margin-top: 6px; }
+  .bars div { flex: 1; border-radius: 3px 3px 0 0; min-height: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Voice Trainer</h1>
+  <p>Antrenament personal pe cele 5 voci: ascultă modelul, citește, primește feedback.</p>
+</header>
+<nav><div class="in">
+  <button data-tab="train" class="on">Antrenament</button>
+  <button data-tab="custom">Textul meu</button>
+  <button data-tab="calib">Calibrare</button>
+  <button data-tab="history">Istoric</button>
+  <button data-tab="guide">Cum funcționează</button>
+</div></nav>
+
+<main>
+  <div id="calibBanner" class="banner" hidden>
+    <b>Începe cu calibrarea.</b> Feedbackul compară fiecare înregistrare cu vocea ta normală, așa că aplicația are nevoie întâi de o citire de referință (20 de secunde).
+    <div><button class="btn primary" data-goto="calib">Calibrează acum</button></div>
+  </div>
+
+  <section id="tab-train"></section>
+
+  <section id="tab-custom" hidden>
+    <div class="card">
+      <h2>Textul meu</h2>
+      <p class="gist">Lipește un text din prezentarea sau ședința ta, alege vocea țintă și exersează.</p>
+      <textarea id="customText" placeholder="Ex.: Bună ziua. Vă prezint situația pierderilor din luna aceasta..."></textarea>
+      <div style="margin-top:8px"><select id="customVoice"></select></div>
+      <div id="customRec" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section id="tab-calib" hidden>
+    <div class="card">
+      <h2>Calibrare: vocea ta normală</h2>
+      <p class="gist">Citește textul de mai jos exact cum vorbești într-o ședință obișnuită. Fără efort, fără „voce de prezentare”. Stai la aceeași distanță de telefon ca la exerciții.</p>
+      <div class="text" id="calibText">Bună ziua. Astăzi vă prezint pe scurt situația de pe linia de producție. Am analizat pierderile din ultimele săptămâni și am identificat trei cauze principale. Pentru fiecare dintre ele avem deja un responsabil și un termen. Vă propun să le luăm pe rând.</div>
+      <div id="calibRec"></div>
+      <div id="calibInfo"></div>
+    </div>
+  </section>
+
+  <section id="tab-history" hidden>
+    <div class="card">
+      <h2>Progres pe voci</h2>
+      <div id="histSummary"></div>
+    </div>
+    <div class="card">
+      <h2>Ultimele sesiuni</h2>
+      <div id="histTable"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="exportBtn">Exportă (JSON)</button>
+        <button class="btn" id="clearBtn">Șterge istoricul</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-guide" hidden>
+    <div class="card">
+      <h2>Cum funcționează</h2>
+      <p>1. <b>Calibrare.</b> Citești un text neutru. Aplicația îți măsoară tonul median, volumul, ritmul, pauzele, strălucirea și cât „aer” ai în voce. Acesta e reperul tău.</p>
+      <p>2. <b>Ascultă modelul.</b> Fiecare voce are o replică generată cu vocea ta clonată. Ascult-o pentru ritm și intonație.</p>
+      <p>3. <b>Citește și înregistrează.</b> Exagerează la început, ca în exercițiile din carte. Apoi reglează spre natural.</p>
+      <p>4. <b>Feedback.</b> Primești scor 0–10 și 5 criterii pentru vocea țintă, toate măsurate față de calibrarea ta, plus sfaturi și obiceiuri de urmărit (finaluri care urcă sau se pierd, grabă, monotonie).</p>
+      <p class="small">Limite: măsurătorile sunt aproximări acustice. Water și Air sunt cel mai greu de separat. Folosește aceeași cameră, aceeași distanță și același telefon pentru comparații corecte. Înregistrările nu părăsesc telefonul: analiza se face local, în browser.</p>
+      <h2 style="margin-top:14px">Exercițiile de bază</h2>
+      <div id="guideList"></div>
+    </div>
+  </section>
+</main>
+
+<script src="analysis.js"></script>
+<script>
+(function () {
+  'use strict';
+  const VA = window.VoiceAnalysis;
+  const VOICES = VA.VOICES;
+
+  // ---------- conținut ----------
+  const SCRIPTS = {
+    earth: 'Stop. Hai să ne oprim un moment… Decizia rămâne aceasta: nu pornim linia până nu închidem problema de calitate. Știu că presiunea e mare. Dar asta e direcția.',
+    fire: 'Asta e ocazia noastră! Avem echipa, avem datele, avem planul. Dacă începem de luni, în câteva săptămâni o să vedem diferența pe linie. Haideți să facem asta împreună!',
+    water: 'Înțeleg că săptămâna asta a fost grea pentru tine… Mulțumesc că ai rămas până la capăt. Hai să vedem împreună ce te-ar ajuta acum.',
+    metal: 'Trei lucruri. Unu: pierderile de pe schimbul doi. Doi: cine răspunde de ele. Trei: termenul — vineri. Clar? Mergem mai departe.',
+    air: 'Imaginați-vă o fabrică unde… fiecare operator vede pierderea în timp real. Unde problemele se rezolvă înainte să apară. Asta construim.',
+  };
+  const WARMUP = {
+    earth: 'Încălzire: 3 căscături sonore, apoi „uh” tot mai jos până aproape nu se mai aude.',
+    fire: 'Încălzire: câteva „Ha!” scurte din plexul solar, ca la arte marțiale. Maxilarul relaxat.',
+    water: 'Încălzire: o sirenă pe „u” de jos în sus, cu mâna pe piept. Simte vibrația acolo.',
+    metal: 'Încălzire: „iii” cu nasul ciupit, apoi dă drumul nasului și păstrează sunetul strălucitor.',
+    air: 'Încălzire: șoaptă de scenă „Hei!”, apoi adaugă puțin ton fără să pierzi aerul.',
+  };
+  const VIDEOS = {
+    breath: 'https://www.youtube.com/watch?v=BKkG4rrwZYM',
+    earth: 'https://www.youtube.com/watch?v=GXWAAWsWghI',
+    fire: 'https://www.youtube.com/watch?v=b8AuCDOgaQw',
+    water: 'https://www.youtube.com/watch?v=YF-cAovbcbg',
+    metal: 'https://www.youtube.com/watch?v=Te6QABB3KrA',
+    air: 'https://www.youtube.com/watch?v=4dAxxV8aS0A',
+  };
+
+  // ---------- stocare (doar pe acest dispozitiv) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  };
+  let calib = store.get('vt.calib', null);
+  let history = store.get('vt.history', []);
+
+  // ---------- audio ----------
+  let ctx = null;
+  function audioCtx() {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function pickMime() {
+    const c = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg'];
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+    for (const m of c) if (MediaRecorder.isTypeSupported(m)) return m;
+    return '';
+  }
+  function decode(arrayBuf) {
+    const ac = audioCtx();
+    return new Promise((res, rej) => {
+      const p = ac.decodeAudioData(arrayBuf, res, rej);
+      if (p && p.then) p.then(res, rej);
+    });
+  }
+  function toMono(buf) {
+    if (buf.numberOfChannels === 1) return buf.getChannelData(0);
+    const a = buf.getChannelData(0), b = buf.getChannelData(1), out = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) out[i] = 0.5 * (a[i] + b[i]);
+    return out;
+  }
+  const refCache = {};
+  async function refAnalysis(voice) {
+    if (!refCache[voice]) {
+      refCache[voice] = fetch('audio/' + voice + '.mp3').then((r) => r.arrayBuffer()).then(decode)
+        .then((b) => VA.analyze(toMono(b), b.sampleRate)).catch(() => null);
+    }
+    return refCache[voice];
+  }
+
+  // Recorder reutilizabil: onDone(metrics, blobUrl)
+  function makeRecorder(host, opts) {
+    host.innerHTML = '';
+    const row = el('div', 'row');
+    const btn = el('button', 'btn primary', '● Înregistrează');
+    const st = el('span', 'status', '');
+    row.append(btn, st);
+    host.append(row);
+    const playback = document.createElement('audio');
+    playback.controls = true; playback.hidden = true;
+    host.append(playback);
+    let rec = null, chunks = [], stream = null, timer = null, t0 = 0;
+
+    btn.onclick = async () => {
+      if (rec && rec.state === 'recording') { rec.stop(); return; }
+      if (opts.canStart && !opts.canStart()) return;
+      try {
+        audioCtx();
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      } catch (e) {
+        st.textContent = 'Nu am acces la microfon. Permite accesul din setările browserului.';
+        return;
+      }
+      const mime = pickMime();
+      try { rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+      catch (e) { st.textContent = 'Browserul nu suportă înregistrarea audio.'; stream.getTracks().forEach((t) => t.stop()); return; }
+      chunks = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+      rec.onstop = async () => {
+        clearInterval(timer);
+        stream.getTracks().forEach((t) => t.stop());
+        btn.textContent = '● Înregistrează din nou'; btn.className = 'btn primary'; btn.disabled = true;
+        st.textContent = 'Analizez…';
+        const blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        playback.src = url; playback.hidden = false;
+        try {
+          const buf = await decode(await blob.arrayBuffer());
+          const m = VA.analyze(toMono(buf), buf.sampleRate);
+          st.textContent = '';
+          opts.onDone(m);
+        } catch (e) {
+          st.textContent = 'Nu am putut analiza înregistrarea. Încearcă din nou.';
+        }
+        btn.disabled = false;
+      };
+      rec.start();
+      t0 = Date.now();
+      btn.textContent = '■ Stop'; btn.className = 'btn rec';
+      st.textContent = 'Înregistrez… 0 s';
+      timer = setInterval(() => {
+        const s = Math.round((Date.now() - t0) / 1000);
+        st.textContent = 'Înregistrez… ' + s + ' s';
+        if (s >= 90) rec.stop();
+      }, 250);
+    };
+  }
+
+  // ---------- UI helpers ----------
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function scoreColor(s) { return s >= 7.5 ? 'var(--ok)' : s >= 5 ? 'var(--warn)' : 'var(--bad)'; }
+  function mark(score) { return score >= 0.75 ? '✅' : score >= 0.4 ? '🟠' : '❌'; }
+
+  function drawContour(canvas, mine, ref, color) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    const g = canvas.getContext('2d');
+    g.scale(dpr, dpr);
+    g.clearRect(0, 0, w, h);
+    const pad = 6, top = 8, mid = h * 0.62;
+    // grilă: 0 st = tonul tău median
+    const yst = (v) => top + (mid - top) / 2 - v * ((mid - top) / 2) / 8; // ±8 st
+    g.strokeStyle = '#e5e3de'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(pad, yst(0)); g.lineTo(w - pad, yst(0)); g.stroke();
+    g.fillStyle = '#9ca3af'; g.font = '10px sans-serif';
+    g.fillText('ton', pad + 2, top + 8); g.fillText('volum', pad + 2, mid + 12);
+    function plot(cont, col, dash, alpha) {
+      if (!cont || !cont.length) return;
+      const T = cont[cont.length - 1].t || 1;
+      const x = (t) => pad + (w - 2 * pad) * (t / T);
+      g.globalAlpha = alpha; g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = 2;
+      g.beginPath(); let pen = false;
+      for (const p of cont) {
+        if (p.st == null) { pen = false; continue; }
+        const v = Math.max(-8, Math.min(8, p.st));
+        if (!pen) { g.moveTo(x(p.t), yst(v)); pen = true; } else g.lineTo(x(p.t), yst(v));
+      }
+      g.stroke();
+      // volum
+      const maxDb = Math.max(1, ...cont.map((p) => p.db || 0));
+      g.lineWidth = 1.5; g.beginPath(); pen = false;
+      for (const p of cont) {
+        const yy = h - 4 - (h - mid - 8) * ((p.db || 0) / maxDb);
+        if (!pen) { g.moveTo(x(p.t), yy); pen = true; } else g.lineTo(x(p.t), yy);
+      }
+      g.stroke();
+      g.setLineDash([]); g.globalAlpha = 1;
+    }
+    plot(ref, '#9ca3af', [4, 3], 0.9);
+    plot(mine, color, [], 1);
+  }
+
+  function renderResult(host, voiceKey, m, opts) {
+    host.innerHTML = '';
+    host.className = 'result';
+    if (!m.ok) { host.append(el('p', 'status', m.reason)); return; }
+    if (!calib) { host.append(el('p', 'status', 'Fă întâi calibrarea, ca să pot compara cu vocea ta normală.')); return; }
+    const v = VOICES[voiceKey];
+    const ev = VA.evaluate(voiceKey, m, calib);
+    const sc = el('div', 'score');
+    const num = el('div', 'num', ev.score.toFixed(1)); num.style.color = scoreColor(ev.score);
+    const lb = el('div', 'lbl'); lb.innerHTML = 'scor ' + v.name + ' / 10<br>' + m.duration.toFixed(1) + ' s, ' + m.phrases + ' fraze';
+    sc.append(num, lb); host.append(sc);
+
+    const ul = el('ul', 'crit');
+    for (const c of ev.criteria) {
+      const li = el('li');
+      li.append(el('span', '', mark(c.score)), el('span', '', c.label), el('span', 'v', c.value));
+      ul.append(li);
+    }
+    host.append(ul);
+
+    const weak = ev.criteria.filter((c) => c.score < 0.75).sort((a, b) => a.score - b.score).slice(0, 2);
+    const tips = el('div', 'tips');
+    if (weak.length) {
+      tips.append(el('b', '', 'Ce lucrezi data viitoare'));
+      weak.forEach((c) => tips.append(el('p', '', c.tip)));
+    } else {
+      tips.append(el('b', '', 'Foarte bine.'));
+      tips.append(el('p', '', 'Acum încearcă aceeași voce mai subtil, ca într-o discuție reală, și verifică dacă scorul rămâne peste 7.'));
+    }
+    host.append(tips);
+
+    if (ev.habits.length) {
+      const hb = el('div', 'habits');
+      hb.append(el('b', '', 'Obiceiuri de urmărit'));
+      ev.habits.forEach((h) => hb.append(el('p', '', h)));
+      host.append(hb);
+    }
+
+    const cv = el('canvas'); host.append(cv);
+    const lg = el('div', 'legend');
+    lg.innerHTML = 'tu<span style="background:' + v.color + '"></span> model<span style="background:#9ca3af"></span> · ton față de tonul median (sus), volum (jos)';
+    host.append(lg);
+    drawContour(cv, m.contour, null, v.color);
+    if (opts && opts.withRef) refAnalysis(voiceKey).then((r) => { if (r && r.ok) drawContour(cv, m.contour, r.contour, v.color); });
+
+    const det = el('details');
+    det.append(el('summary', '', 'Detalii tehnice'));
+    det.append(statsGrid(m, calib));
+    host.append(det);
+
+    history.push({ ts: Date.now(), voice: voiceKey, score: ev.score, custom: !!(opts && opts.custom),
+      d: { pitch: +ev.delta.pitch.toFixed(2), loud: +ev.delta.loud.toFixed(1), rate: +ev.delta.rateRatio.toFixed(2) } });
+    if (history.length > 500) history = history.slice(-500);
+    store.set('vt.history', history);
+  }
+
+  function statsGrid(m, base) {
+    const g = el('div', 'stats');
+    const items = [
+      ['Ton median', m.pitchMedianHz.toFixed(0) + ' Hz' + (base ? ' (' + (12 * Math.log2(m.pitchMedianHz / base.pitchMedianHz)).toFixed(1) + ' st)' : '')],
+      ['Variație ton', m.pitchRangeSt.toFixed(1) + ' st'],
+      ['Volum', (base ? (m.loudnessDb - base.loudnessDb).toFixed(1) + ' dB față de normal' : m.loudnessDb.toFixed(1) + ' dB')],
+      ['Ritm', m.rate.toFixed(1) + ' silabe/s'],
+      ['Pauze', m.pauses + ' (' + Math.round(m.pauseRatio * 100) + '%)'],
+      ['Finaluri care urcă', m.risingFinals + ' din ' + m.phrases],
+      ['Finaluri care se pierd', m.droppingFinals + ' din ' + m.phrases],
+      ['Strălucire', m.brightnessDb.toFixed(1) + ' dB'],
+      ['Claritate (HNR)', m.hnrDb.toFixed(1) + ' dB'],
+    ];
+    for (const [k, v] of items) { const s = el('div', 'stat'); s.append(el('div', 'k', k), el('div', 'v', v)); g.append(s); }
+    return g;
+  }
+
+  // ---------- tab: antrenament ----------
+  function buildTrain() {
+    const host = document.getElementById('tab-train');
+    for (const key of Object.keys(VOICES)) {
+      const v = VOICES[key];
+      const card = el('div', 'card');
+      const h = el('h2'); const chip = el('span', 'chip'); chip.style.background = v.color;
+      h.append(chip, document.createTextNode(v.name + ' · ' + v.ro));
+      card.append(h, el('p', 'gist', v.gist));
+      const txt = el('div', 'text', SCRIPTS[key]); txt.style.borderLeftColor = v.color;
+      card.append(txt);
+      card.append(el('p', 'small', WARMUP[key]));
+      const a = document.createElement('audio'); a.controls = true; a.preload = 'none'; a.src = 'audio/' + key + '.mp3';
+      const al = el('div', 'small', 'Modelul (vocea ta clonată):');
+      card.append(al, a);
+      const recHost = el('div'); recHost.style.marginTop = '10px';
+      const resHost = el('div');
+      card.append(recHost, resHost);
+      makeRecorder(recHost, { canStart: requireCalib, onDone: (m) => renderResult(resHost, key, m, { withRef: true }) });
+      const vid = el('p', 'small'); vid.innerHTML = 'Video exercițiu: <a href="' + VIDEOS[key] + '" target="_blank" rel="noopener">' + v.name + ' (Barbara McAfee)</a>';
+      card.append(vid);
+      host.append(card);
+    }
+  }
+
+  function requireCalib() {
+    if (calib) return true;
+    showTab('calib');
+    return false;
+  }
+
+  // ---------- tab: textul meu ----------
+  function buildCustom() {
+    const sel = document.getElementById('customVoice');
+    for (const key of Object.keys(VOICES)) {
+      const o = document.createElement('option'); o.value = key; o.textContent = VOICES[key].name + ' · ' + VOICES[key].ro + ' — ' + VOICES[key].gist;
+      sel.append(o);
+    }
+    const ta = document.getElementById('customText');
+    ta.value = store.get('vt.customText', '');
+    ta.addEventListener('input', () => store.set('vt.customText', ta.value));
+    const recHost = document.getElementById('customRec');
+    const resHost = el('div');
+    const wrap = el('div'); recHost.append(wrap); recHost.parentNode.append(resHost);
+    makeRecorder(wrap, {
+      canStart: () => {
+        if (!requireCalib()) return false;
+        if (!ta.value.trim()) { ta.focus(); return false; }
+        return true;
+      },
+      onDone: (m) => renderResult(resHost, sel.value, m, { custom: true }),
+    });
+  }
+
+  // ---------- tab: calibrare ----------
+  function buildCalib() {
+    const info = document.getElementById('calibInfo');
+    function show() {
+      info.innerHTML = '';
+      if (!calib) { info.append(el('p', 'status', 'Încă nu ai o calibrare salvată.')); return; }
+      info.append(el('p', 'small', 'Calibrare salvată pe ' + new Date(calib.ts).toLocaleString('ro-RO') + '. O poți reface oricând (de ex. dacă schimbi telefonul sau camera).'));
+      info.append(statsGrid(calib, null));
+    }
+    makeRecorder(document.getElementById('calibRec'), {
+      onDone: (m) => {
+        if (!m.ok) { info.innerHTML = ''; info.append(el('p', 'status', m.reason)); return; }
+        if (m.speechSec < 6) { info.innerHTML = ''; info.append(el('p', 'status', 'Prea scurt. Citește tot textul, în ritmul tău obișnuit.')); return; }
+        calib = Object.assign({ ts: Date.now() }, m); delete calib.contour; delete calib.finals;
+        store.set('vt.calib', calib);
+        updateBanner(); show();
+      },
+    });
+    show();
+  }
+
+  // ---------- tab: istoric ----------
+  function buildHistory() {
+    const sum = document.getElementById('histSummary');
+    const tab = document.getElementById('histTable');
+    sum.innerHTML = ''; tab.innerHTML = '';
+    if (!history.length) { sum.append(el('p', 'status', 'Nicio sesiune încă.')); return; }
+    for (const key of Object.keys(VOICES)) {
+      const hs = history.filter((h) => h.voice === key);
+      const row = el('div'); row.style.marginBottom = '10px';
+      const v = VOICES[key];
+      const last = hs.slice(-12);
+      const avg = hs.length ? hs.reduce((s, h) => s + h.score, 0) / hs.length : 0;
+      const best = hs.length ? Math.max(...hs.map((h) => h.score)) : 0;
+      row.append(el('div', '', v.name + ' — ' + (hs.length ? hs.length + ' încercări · medie ' + avg.toFixed(1) + ' · maxim ' + best.toFixed(1) : 'nicio încercare')));
+      if (last.length) {
+        const bars = el('div', 'bars');
+        last.forEach((h) => { const b = el('div'); b.style.height = (h.score * 10) + '%'; b.style.background = v.color; b.title = h.score; bars.append(b); });
+        row.append(bars);
+      }
+      sum.append(row);
+    }
+    const t = el('table');
+    t.innerHTML = '<tr><th>Data</th><th>Voce</th><th>Scor</th><th>Ton / volum / ritm</th></tr>';
+    history.slice(-30).reverse().forEach((h) => {
+      const tr = el('tr');
+      tr.innerHTML = '<td>' + new Date(h.ts).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td>' +
+        VOICES[h.voice].name + (h.custom ? ' (text propriu)' : '') + '</td><td>' + h.score.toFixed(1) + '</td><td class="small">' +
+        (h.d.pitch > 0 ? '+' : '') + h.d.pitch + ' st / ' + (h.d.loud > 0 ? '+' : '') + h.d.loud + ' dB / ' + Math.round(h.d.rate * 100) + '%</td>';
+      t.append(tr);
+    });
+    tab.append(t);
+  }
+  document.getElementById('exportBtn').onclick = () => {
+    const blob = new Blob([JSON.stringify({ calib, history }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'voice-trainer-istoric.json'; a.click();
+  };
+  document.getElementById('clearBtn').onclick = () => {
+    if (!confirm('Ștergi tot istoricul de pe acest dispozitiv? Calibrarea rămâne.')) return;
+    history = []; store.set('vt.history', history); buildHistory();
+  };
+
+  // ---------- ghid ----------
+  function buildGuide() {
+    const g = document.getElementById('guideList');
+    const p0 = el('p'); p0.innerHTML = '<b>Respirație</b> (zilnic, înainte de orice voce): <a href="' + VIDEOS.breath + '" target="_blank" rel="noopener">video</a>';
+    g.append(p0);
+    for (const key of Object.keys(VOICES)) {
+      const p = el('p'); p.innerHTML = '<b>' + VOICES[key].name + '</b>: ' + WARMUP[key].replace('Încălzire: ', '') + ' <a href="' + VIDEOS[key] + '" target="_blank" rel="noopener">video</a>';
+      g.append(p);
+    }
+  }
+
+  // ---------- navigare ----------
+  function showTab(name) {
+    document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+    document.querySelectorAll('main > section').forEach((s) => { s.hidden = s.id !== 'tab-' + name; });
+    if (name === 'history') buildHistory();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('nav button').forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+  document.querySelectorAll('[data-goto]').forEach((b) => b.onclick = () => showTab(b.dataset.goto));
+  function updateBanner() { document.getElementById('calibBanner').hidden = !!calib; }
+
+  buildTrain(); buildCustom(); buildCalib(); buildGuide(); updateBanner();
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    const b = document.getElementById('calibBanner');
+    b.hidden = false; b.innerHTML = '<b>Browserul nu permite înregistrarea.</b> Deschide pagina în Safari sau Chrome, pe o adresă https.';
+  }
+})();
+</script>
+</body>
+</html>
