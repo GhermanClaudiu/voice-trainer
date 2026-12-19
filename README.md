@@ -8,8 +8,10 @@ Antrenament personal pentru vocea în conversație: ton, ritm, intonație. Const
 2. **Ascultă modelul.** Fiecare voce are o replică generată cu vocea ta clonată (ElevenLabs), în `audio/`.
 3. **Citește și înregistrează.** Analiza se face local, în browser. Nimic nu se trimite pe un server.
 4. **Feedback.** Scor 0–10 pe vocea țintă, 5 criterii măsurate față de calibrarea ta, sfaturi de exercițiu, obiceiuri de urmărit (finaluri care urcă sau se pierd, grabă, monotonie) și conturul tonului suprapus peste model.
-5. **Textul meu.** Lipești textul unei prezentări reale, alegi vocea și exersezi.
-6. **Istoric.** Scorurile se salvează pe dispozitiv (localStorage), cu export JSON.
+5. **Ritm în cuvinte/minut.** La citire ghidată WPM-ul e exact (numărul de cuvinte e cunoscut). Intervalele pe voce sunt repere orientative afișate, nu intră în scor; scorul folosește ritmul relativ la calibrare.
+6. **Comutare.** Același text citit în două voci, cu numărul de dimensiuni pe care contrastul e clar și conturul tonului suprapus.
+7. **Textul meu.** Lipești textul unei prezentări reale, alegi vocea și exersezi.
+8. **Istoric.** Scorurile se salvează pe dispozitiv (localStorage), cu export JSON.
 
 ## Structură
 

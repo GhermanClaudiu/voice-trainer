@@ -203,6 +203,14 @@
     }
     const syll = peaks.length;
 
+    // atac: cât de brusc urcă energia înaintea fiecărei silabe (dB / 10 ms)
+    const attacks = [];
+    for (const pk of peaks) {
+      let mx = 0;
+      for (let f = Math.max(first + 1, pk - 10); f <= pk; f++) mx = Math.max(mx, db[f] - db[f - 1]);
+      attacks.push(mx);
+    }
+
     // finaluri de frază: tonul în ultimul sfert + energia ultimei silabe
     let rising = 0, droppingEnergy = 0;
     const finals = [];
@@ -258,6 +266,8 @@
       droppingFinals: droppingEnergy,
       finals,
       brightnessDb: bright.length ? median(bright) : NaN,
+      attackDb: attacks.length ? median(attacks) : NaN,
+      emphasisDb: peaks.length >= 5 ? percentile(peaks.map((f) => env[f]), 0.9) - percentile(peaks.map((f) => env[f]), 0.1) : NaN,
       hnrDb: median(hnr),
       contour,
     };
@@ -317,6 +327,7 @@
 
   const VOICES = {
     earth: {
+      wpm: [100, 120],
       name: 'Earth', ro: 'Pământ', color: '#8B5A2B',
       gist: 'Ton jos, ritm lent, pauze clare. Autoritate și calm.',
       criteria: (d) => [
@@ -333,6 +344,7 @@
       ],
     },
     fire: {
+      wpm: [145, 165],
       name: 'Fire', ro: 'Foc', color: '#D9480F',
       gist: 'Energie, volum, variație mare de ton. Convingere.',
       criteria: (d) => [
@@ -349,6 +361,7 @@
       ],
     },
     water: {
+      wpm: [115, 135],
       name: 'Water', ro: 'Apă', color: '#1971C2',
       gist: 'Cald, moale, volum moderat. Empatie.',
       criteria: (d) => [
@@ -362,9 +375,13 @@
           tip: 'Prea grăbit. Empatia are nevoie de timp.' },
         { label: 'Voce plină (nu șoptită)', value: fmt(d.hnr) + ' dB', score: ramp(d.hnr, -6, -2),
           tip: 'Prea mult aer în voce: ai alunecat spre Air. Păstrează sunetul plin, doar mai moale.' },
+        { label: 'Atacuri moi (fără începuturi bruște)', value: isFinite(d.attack) ? fmt(d.attack) + ' dB/10ms' : 'refă calibrarea',
+          score: isFinite(d.attack) ? ramp(d.attack, 0.5, -1.0) : null,
+          tip: 'Cuvintele pornesc prea apăsat. Leagă-le între ele, ca într-un cântec de leagăn: sunetul începe din aer, nu din lovitură.' },
       ],
     },
     metal: {
+      wpm: [125, 145],
       name: 'Metal', ro: 'Metal', color: '#495057',
       gist: 'Clar, strălucitor, precis. Fiecare cuvânt se aude.',
       criteria: (d) => [
@@ -381,6 +398,7 @@
       ],
     },
     air: {
+      wpm: [110, 130],
       name: 'Air', ro: 'Aer', color: '#0CA678',
       gist: 'Ușor, cu aer în sunet, ton mai sus. Viziune.',
       criteria: (d) => [
@@ -406,6 +424,7 @@
       rangeRatio: m.pitchRangeSt / Math.max(base.pitchRangeSt, 0.5),
       bright: m.brightnessDb - base.brightnessDb,
       hnr: m.hnrDb - base.hnrDb,
+      attack: m.attackDb - base.attackDb,
       pauseRatio: m.pauseRatio,
       basePause: base.pauseRatio,
       rising: m.risingFinals,
@@ -418,7 +437,8 @@
     const v = VOICES[voiceKey];
     const d = delta(m, base);
     const crit = v.criteria(d);
-    const score = Math.round(10 * mean(crit.map((c) => c.score)) * 10) / 10;
+    const scored = crit.filter((c) => c.score != null);
+    const score = Math.round(10 * mean(scored.map((c) => c.score)) * 10) / 10;
     // obiceiuri generale (indiferent de voce)
     const habits = [];
     if (m.phrases >= 2 && m.risingFinals / m.phrases > 0.4 && voiceKey !== 'air')
@@ -432,7 +452,11 @@
     return { score, criteria: crit, delta: d, habits };
   }
 
-  const api = { analyze, evaluate, delta, VOICES };
+  // WPM exact pentru citire ghidată: cuvintele textului / durata vorbită
+  function wordCount(text) { return (String(text).match(/[\p{L}\p{N}]+(?:[-'’][\p{L}\p{N}]+)*/gu) || []).length; }
+  function wpm(text, m) { const n = wordCount(text); return n && m && m.ok ? n / (m.duration / 60) : NaN; }
+
+  const api = { analyze, evaluate, delta, VOICES, wordCount, wpm };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.VoiceAnalysis = api;
 })(typeof window !== 'undefined' ? window : globalThis);

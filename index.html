@@ -68,6 +68,9 @@
   details summary { cursor: pointer; font-size: 14px; color: var(--muted); margin-top: 6px; }
   .small { font-size: 13px; color: var(--muted); }
   .bars { display: flex; align-items: flex-end; gap: 3px; height: 40px; margin-top: 6px; }
+  .swslot { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .wpm { font-size: 14px; margin: 2px 0 6px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .bars div { flex: 1; border-radius: 3px 3px 0 0; min-height: 2px; }
 </style>
 </head>
@@ -79,6 +82,7 @@
 <nav><div class="in">
   <button data-tab="train" class="on">Antrenament</button>
   <button data-tab="custom">Textul meu</button>
+  <button data-tab="switch">Comutare</button>
   <button data-tab="calib">Calibrare</button>
   <button data-tab="history">Istoric</button>
   <button data-tab="guide">Cum funcționează</button>
@@ -99,6 +103,21 @@
       <textarea id="customText" placeholder="Ex.: Bună ziua. Vă prezint situația pierderilor din luna aceasta..."></textarea>
       <div style="margin-top:8px"><select id="customVoice"></select></div>
       <div id="customRec" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <section id="tab-switch" hidden>
+    <div class="card">
+      <h2>Comutare între voci</h2>
+      <p class="gist">Același text, citit în două voci diferite. Scopul nu e o voce perfectă, ci să poți schimba registrul la comandă. Cu cât contrastul e mai clar, cu atât ai mai multă flexibilitate.</p>
+      <div class="row" style="gap:6px">
+        <select id="swA" style="flex:1"></select><span class="small">vs</span><select id="swB" style="flex:1"></select>
+      </div>
+      <div style="margin-top:8px"><select id="swText"></select></div>
+      <div class="text" id="swTextView"></div>
+      <div class="swslot"><b id="swLabelA"></b><div id="swRecA"></div></div>
+      <div class="swslot"><b id="swLabelB"></b><div id="swRecB"></div></div>
+      <div id="swResult"></div>
     </div>
   </section>
 
@@ -134,6 +153,8 @@
       <p>2. <b>Ascultă modelul.</b> Fiecare voce are o replică generată cu vocea ta clonată. Ascult-o pentru ritm și intonație.</p>
       <p>3. <b>Citește și înregistrează.</b> Exagerează la început, ca în exercițiile din carte. Apoi reglează spre natural.</p>
       <p>4. <b>Feedback.</b> Primești scor 0–10 și 5 criterii pentru vocea țintă, toate măsurate față de calibrarea ta, plus sfaturi și obiceiuri de urmărit (finaluri care urcă sau se pierd, grabă, monotonie).</p>
+      <p>5. <b>Ritm în cuvinte/minut.</b> La citire ghidată, aplicația știe câte cuvinte are textul, deci WPM e exact. Intervalele afișate (de ex. Earth 100–120) sunt repere orientative, nu intră în scor. Scorul compară ritmul cu ritmul tău normal din calibrare.</p>
+      <p>6. <b>Comutare.</b> Citești același text în două voci. Aplicația îți arată pe câte dimensiuni ai schimbat clar registrul: ton, volum, ritm, variație, pauze, strălucire, aer, atac. Asta e esența metodei: flexibilitatea.</p>
       <p class="small">Limite: măsurătorile sunt aproximări acustice. Water și Air sunt cel mai greu de separat. Folosește aceeași cameră, aceeași distanță și același telefon pentru comparații corecte. Înregistrările nu părăsesc telefonul: analiza se face local, în browser.</p>
       <h2 style="margin-top:14px">Exercițiile de bază</h2>
       <div id="guideList"></div>
@@ -291,9 +312,9 @@
   // ---------- UI helpers ----------
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function scoreColor(s) { return s >= 7.5 ? 'var(--ok)' : s >= 5 ? 'var(--warn)' : 'var(--bad)'; }
-  function mark(score) { return score >= 0.75 ? '✅' : score >= 0.4 ? '🟠' : '❌'; }
+  function mark(score) { return score == null ? '⚪' : score >= 0.75 ? '✅' : score >= 0.4 ? '🟠' : '❌'; }
 
-  function drawContour(canvas, mine, ref, color) {
+  function drawContour(canvas, mine, ref, color, refColor) {
     const dpr = window.devicePixelRatio || 1;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     canvas.width = w * dpr; canvas.height = h * dpr;
@@ -329,7 +350,7 @@
       g.stroke();
       g.setLineDash([]); g.globalAlpha = 1;
     }
-    plot(ref, '#9ca3af', [4, 3], 0.9);
+    plot(ref, refColor || '#9ca3af', refColor ? [] : [4, 3], refColor ? 0.85 : 0.9);
     plot(mine, color, [], 1);
   }
 
@@ -344,6 +365,8 @@
     const num = el('div', 'num', ev.score.toFixed(1)); num.style.color = scoreColor(ev.score);
     const lb = el('div', 'lbl'); lb.innerHTML = 'scor ' + v.name + ' / 10<br>' + m.duration.toFixed(1) + ' s, ' + m.phrases + ' fraze';
     sc.append(num, lb); host.append(sc);
+    const w = opts && opts.text ? VA.wpm(opts.text, m) : NaN;
+    if (isFinite(w)) host.append(wpmLine(voiceKey, w));
 
     const ul = el('ul', 'crit');
     for (const c of ev.criteria) {
@@ -353,7 +376,7 @@
     }
     host.append(ul);
 
-    const weak = ev.criteria.filter((c) => c.score < 0.75).sort((a, b) => a.score - b.score).slice(0, 2);
+    const weak = ev.criteria.filter((c) => c.score != null && c.score < 0.75).sort((a, b) => a.score - b.score).slice(0, 2);
     const tips = el('div', 'tips');
     if (weak.length) {
       tips.append(el('b', '', 'Ce lucrezi data viitoare'));
@@ -383,10 +406,27 @@
     det.append(statsGrid(m, calib));
     host.append(det);
 
-    history.push({ ts: Date.now(), voice: voiceKey, score: ev.score, custom: !!(opts && opts.custom),
+    history.push({ ts: Date.now(), voice: voiceKey, score: ev.score, custom: !!(opts && opts.custom), wpm: isFinite(w) ? Math.round(w) : null,
       d: { pitch: +ev.delta.pitch.toFixed(2), loud: +ev.delta.loud.toFixed(1), rate: +ev.delta.rateRatio.toFixed(2) } });
     if (history.length > 500) history = history.slice(-500);
     store.set('vt.history', history);
+  }
+
+  function calibWpm() {
+    if (!calib) return NaN;
+    if (calib.wpm) return calib.wpm;
+    return VA.wpm(document.getElementById('calibText').textContent, calib);
+  }
+  function wpmLine(voiceKey, w) {
+    const v = VOICES[voiceKey], [lo, hi] = v.wpm;
+    const cw = calibWpm();
+    const inR = w >= lo && w <= hi;
+    const line = el('div', 'wpm');
+    const b = el('b', '', Math.round(w) + ' cuvinte/min');
+    b.style.color = inR ? 'var(--ok)' : 'var(--warn)';
+    line.append(b, document.createTextNode(' · reper orientativ ' + v.name + ': ' + lo + '–' + hi +
+      (isFinite(cw) ? ' · ' + Math.round(100 * w / cw) + '% din ritmul tău normal (' + Math.round(cw) + ')' : '')));
+    return line;
   }
 
   function statsGrid(m, base) {
@@ -401,6 +441,8 @@
       ['Finaluri care se pierd', m.droppingFinals + ' din ' + m.phrases],
       ['Strălucire', m.brightnessDb.toFixed(1) + ' dB'],
       ['Claritate (HNR)', m.hnrDb.toFixed(1) + ' dB'],
+      ['Atac silabe', isFinite(m.attackDb) ? m.attackDb.toFixed(2) + ' dB/10ms' : '—'],
+      ['Accentuare', isFinite(m.emphasisDb) ? m.emphasisDb.toFixed(1) + ' dB' : '—'],
     ];
     for (const [k, v] of items) { const s = el('div', 'stat'); s.append(el('div', 'k', k), el('div', 'v', v)); g.append(s); }
     return g;
@@ -424,7 +466,7 @@
       const recHost = el('div'); recHost.style.marginTop = '10px';
       const resHost = el('div');
       card.append(recHost, resHost);
-      makeRecorder(recHost, { canStart: requireCalib, onDone: (m) => renderResult(resHost, key, m, { withRef: true }) });
+      makeRecorder(recHost, { canStart: requireCalib, onDone: (m) => renderResult(resHost, key, m, { withRef: true, text: SCRIPTS[key] }) });
       const vid = el('p', 'small'); vid.innerHTML = 'Video exercițiu: <a href="' + VIDEOS[key] + '" target="_blank" rel="noopener">' + v.name + ' (Barbara McAfee)</a>';
       card.append(vid);
       host.append(card);
@@ -456,7 +498,7 @@
         if (!ta.value.trim()) { ta.focus(); return false; }
         return true;
       },
-      onDone: (m) => renderResult(resHost, sel.value, m, { custom: true }),
+      onDone: (m) => renderResult(resHost, sel.value, m, { custom: true, text: ta.value }),
     });
   }
 
@@ -468,12 +510,15 @@
       if (!calib) { info.append(el('p', 'status', 'Încă nu ai o calibrare salvată.')); return; }
       info.append(el('p', 'small', 'Calibrare salvată pe ' + new Date(calib.ts).toLocaleString('ro-RO') + '. O poți reface oricând (de ex. dacă schimbi telefonul sau camera).'));
       info.append(statsGrid(calib, null));
+      const cw = calibWpm();
+      if (isFinite(cw)) info.append(el('p', 'small', 'Ritmul tău normal: ' + Math.round(cw) + ' cuvinte/min.'));
     }
     makeRecorder(document.getElementById('calibRec'), {
       onDone: (m) => {
         if (!m.ok) { info.innerHTML = ''; info.append(el('p', 'status', m.reason)); return; }
         if (m.speechSec < 6) { info.innerHTML = ''; info.append(el('p', 'status', 'Prea scurt. Citește tot textul, în ritmul tău obișnuit.')); return; }
         calib = Object.assign({ ts: Date.now() }, m); delete calib.contour; delete calib.finals;
+        calib.wpm = VA.wpm(document.getElementById('calibText').textContent, m);
         store.set('vt.calib', calib);
         updateBanner(); show();
       },
@@ -503,12 +548,12 @@
       sum.append(row);
     }
     const t = el('table');
-    t.innerHTML = '<tr><th>Data</th><th>Voce</th><th>Scor</th><th>Ton / volum / ritm</th></tr>';
+    t.innerHTML = '<tr><th>Data</th><th>Voce</th><th>Scor</th><th>Ton / volum / ritm / WPM</th></tr>';
     history.slice(-30).reverse().forEach((h) => {
       const tr = el('tr');
       tr.innerHTML = '<td>' + new Date(h.ts).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</td><td>' +
-        VOICES[h.voice].name + (h.custom ? ' (text propriu)' : '') + '</td><td>' + h.score.toFixed(1) + '</td><td class="small">' +
-        (h.d.pitch > 0 ? '+' : '') + h.d.pitch + ' st / ' + (h.d.loud > 0 ? '+' : '') + h.d.loud + ' dB / ' + Math.round(h.d.rate * 100) + '%</td>';
+        VOICES[h.voice].name + (h.custom ? ' (text propriu)' : h.sw ? ' (comutare)' : '') + '</td><td>' + h.score.toFixed(1) + '</td><td class="small">' +
+        (h.d.pitch > 0 ? '+' : '') + h.d.pitch + ' st / ' + (h.d.loud > 0 ? '+' : '') + h.d.loud + ' dB / ' + Math.round(h.d.rate * 100) + '%' + (h.wpm ? ' / ' + h.wpm : '') + '</td>';
       t.append(tr);
     });
     tab.append(t);
@@ -521,6 +566,99 @@
     if (!confirm('Ștergi tot istoricul de pe acest dispozitiv? Calibrarea rămâne.')) return;
     history = []; store.set('vt.history', history); buildHistory();
   };
+
+  // ---------- tab: comutare ----------
+  const SWITCH_TEXTS = [
+    { id: 'neutral', label: 'Text de lucru (neutru)', text: 'Am analizat datele din ultima lună. Pierderile au scăzut pe două linii, dar au crescut pe a treia. Vreau să înțelegem împreună de ce și să stabilim ce facem de luni.' },
+  ].concat(Object.keys(VOICES).map((k) => ({ id: k, label: 'Replica ' + VOICES[k].name, text: SCRIPTS[k] })))
+   .concat([{ id: 'custom', label: 'Textul meu (din tab-ul „Textul meu”)', text: null }]);
+  const DIMS = [
+    { k: 'pitch', label: 'Ton median', unit: 'st', clear: 1.5, get: (m) => 12 * Math.log2(m.pitchMedianHz / calib.pitchMedianHz) },
+    { k: 'loud', label: 'Volum', unit: 'dB', clear: 3, get: (m) => m.loudnessDb - calib.loudnessDb },
+    { k: 'wpm', label: 'Ritm', unit: 'cuv/min', clear: 15, get: (m, t) => VA.wpm(t, m) },
+    { k: 'range', label: 'Variație ton', unit: 'st', clear: 1.5, get: (m) => m.pitchRangeSt },
+    { k: 'pause', label: 'Pauze', unit: '%', clear: 5, get: (m) => 100 * m.pauseRatio },
+    { k: 'bright', label: 'Strălucire', unit: 'dB', clear: 2, get: (m) => m.brightnessDb - calib.brightnessDb },
+    { k: 'hnr', label: 'Aer în voce (HNR)', unit: 'dB', clear: 2, get: (m) => m.hnrDb - calib.hnrDb },
+    { k: 'attack', label: 'Atac silabe', unit: 'dB/10ms', clear: 0.8, get: (m) => m.attackDb },
+  ];
+  function buildSwitch() {
+    const sA = document.getElementById('swA'), sB = document.getElementById('swB'), sT = document.getElementById('swText');
+    for (const key of Object.keys(VOICES)) {
+      [sA, sB].forEach((s) => { const o = document.createElement('option'); o.value = key; o.textContent = VOICES[key].name + ' · ' + VOICES[key].ro; s.append(o); });
+    }
+    sA.value = 'earth'; sB.value = 'fire';
+    SWITCH_TEXTS.forEach((t) => { const o = document.createElement('option'); o.value = t.id; o.textContent = t.label; sT.append(o); });
+    const view = document.getElementById('swTextView');
+    const res = { a: null, b: null };
+    const curText = () => { const t = SWITCH_TEXTS.find((x) => x.id === sT.value); return t.text != null ? t.text : document.getElementById('customText').value.trim(); };
+    function refresh() {
+      const txt = curText();
+      view.textContent = txt || 'Scrie întâi un text în tab-ul „Textul meu”.';
+      [['A', sA], ['B', sB]].forEach(([x, s]) => {
+        const v = VOICES[s.value], lab = document.getElementById('swLabel' + x);
+        lab.textContent = x + ': ' + v.name + ' — ' + v.gist; lab.style.color = v.color;
+      });
+      res.a = null; res.b = null; document.getElementById('swResult').innerHTML = '';
+    }
+    [sA, sB, sT].forEach((s) => s.addEventListener('change', refresh));
+    const can = () => requireCalib() && !!curText();
+    makeRecorder(document.getElementById('swRecA'), { canStart: can, onDone: (m) => { res.a = m; compare(); } });
+    makeRecorder(document.getElementById('swRecB'), { canStart: can, onDone: (m) => { res.b = m; compare(); } });
+    function compare() {
+      const out = document.getElementById('swResult'); out.innerHTML = '';
+      const bad = [res.a, res.b].find((m) => m && !m.ok);
+      if (bad) { out.append(el('p', 'status', bad.reason)); return; }
+      if (!res.a || !res.b) { out.append(el('p', 'small', 'Înregistrează și cealaltă variantă pentru comparație.')); return; }
+      const txt = curText(), kA = sA.value, kB = sB.value, vA = VOICES[kA], vB = VOICES[kB];
+      const eA = VA.evaluate(kA, res.a, calib), eB = VA.evaluate(kB, res.b, calib);
+      const box = el('div', 'result');
+      const sc = el('div', 'score');
+      let clear = 0;
+      const t = el('table');
+      t.innerHTML = '<tr><th>Dimensiune</th><th class="num">' + vA.name + '</th><th class="num">' + vB.name + '</th><th class="num">Diferență</th></tr>';
+      for (const d of DIMS) {
+        const a = d.get(res.a, txt), b = d.get(res.b, txt);
+        if (!isFinite(a) || !isFinite(b)) continue;
+        const diff = b - a, ok = Math.abs(diff) >= d.clear;
+        if (ok) clear++;
+        const dec = d.unit === 'cuv/min' || d.unit === '%' ? 0 : d.unit === 'dB/10ms' ? 2 : 1;
+        const tr = el('tr');
+        tr.innerHTML = '<td>' + (ok ? '✅ ' : '▫️ ') + d.label + ' <span class="small">(' + d.unit + ')</span></td><td class="num">' + a.toFixed(dec) +
+          '</td><td class="num">' + b.toFixed(dec) + '</td><td class="num">' + (diff > 0 ? '+' : '') + diff.toFixed(dec) + '</td>';
+        t.append(tr);
+      }
+      const num = el('div', 'num', clear + '/' + DIMS.length);
+      num.style.color = clear >= 4 ? 'var(--ok)' : clear >= 2 ? 'var(--warn)' : 'var(--bad)';
+      const lb = el('div', 'lbl'); lb.innerHTML = 'dimensiuni cu contrast clar<br>' + vA.name + ' ' + eA.score.toFixed(1) + '/10 · ' + vB.name + ' ' + eB.score.toFixed(1) + '/10';
+      sc.append(num, lb); box.append(sc, t);
+      const tip = el('div', 'tips');
+      tip.append(el('b', '', clear >= 4 ? 'Comutare reușită.' : 'Contrastul e încă mic.'));
+      tip.append(el('p', '', clear >= 4
+        ? 'Ai schimbat registrul pe mai multe dimensiuni. Încearcă acum aceeași pereche mai subtil, ca într-o discuție reală, și verifică dacă diferența rămâne vizibilă.'
+        : 'Cele două citiri seamănă prea mult. Exagerează: citește ' + vA.name + ' ca personajul din exercițiu, apoi ' + vB.name + ' la fel de exagerat. Reglezi spre natural abia după ce contrastul apare.'));
+      const weakA = eA.criteria.filter((c) => c.score != null && c.score < 0.5)[0], weakB = eB.criteria.filter((c) => c.score != null && c.score < 0.5)[0];
+      if (weakA) tip.append(el('p', '', vA.name + ': ' + weakA.tip));
+      if (weakB) tip.append(el('p', '', vB.name + ': ' + weakB.tip));
+      box.append(tip);
+      const cv = el('canvas'); box.append(cv);
+      const lg = el('div', 'legend');
+      lg.innerHTML = vA.name + '<span style="background:' + vA.color + '"></span> ' + vB.name + '<span style="background:' + vB.color + '"></span> · ton (sus), volum (jos)';
+      box.append(lg);
+      out.append(box);
+      // ambele contururi față de tonul tău normal din calibrare, ca să se vadă și diferența de înălțime
+      const shift = (m) => m.contour.map((q) => ({ t: q.t, db: q.db, st: q.st == null ? null : q.st + 12 * Math.log2(m.pitchMedianHz / calib.pitchMedianHz) }));
+      drawContour(cv, shift(res.b), shift(res.a), vB.color, vA.color);
+      const now = Date.now();
+      [[kA, eA, res.a], [kB, eB, res.b]].forEach(([k, e, m]) => {
+        const w = VA.wpm(txt, m);
+        history.push({ ts: now, voice: k, score: e.score, sw: true, wpm: isFinite(w) ? Math.round(w) : null,
+          d: { pitch: +e.delta.pitch.toFixed(2), loud: +e.delta.loud.toFixed(1), rate: +e.delta.rateRatio.toFixed(2) } });
+      });
+      store.set('vt.history', history);
+    }
+    refresh();
+  }
 
   // ---------- ghid ----------
   function buildGuide() {
@@ -544,7 +682,7 @@
   document.querySelectorAll('[data-goto]').forEach((b) => b.onclick = () => showTab(b.dataset.goto));
   function updateBanner() { document.getElementById('calibBanner').hidden = !!calib; }
 
-  buildTrain(); buildCustom(); buildCalib(); buildGuide(); updateBanner();
+  buildTrain(); buildCustom(); buildSwitch(); buildCalib(); buildGuide(); updateBanner();
   if (!navigator.mediaDevices || !window.MediaRecorder) {
     const b = document.getElementById('calibBanner');
     b.hidden = false; b.innerHTML = '<b>Browserul nu permite înregistrarea.</b> Deschide pagina în Safari sau Chrome, pe o adresă https.';
