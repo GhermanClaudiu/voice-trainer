@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Voice Trainer – cele 5 voci</title>
+<meta name="claude:search" content="Aplicație de antrenament vocal personal: asculți o replică model, o citești și primești feedback pe ton, volum, ritm și pauze. Organizată pe cinci tipuri de voce (Earth, Fire, Water, Metal, Air), cu calibrare, scor, grafic de intonație și istoric. Seamănă cu un antrenor de prezentare sau de dicție.">
 <meta name="theme-color" content="#1f2933">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%99%3C/text%3E%3C/svg%3E">
 <style>
@@ -220,7 +221,22 @@
     const row = el('div', 'row');
     const btn = el('button', 'btn primary', '● Înregistrează');
     const st = el('span', 'status', '');
-    row.append(btn, st);
+    const up = el('button', 'btn', '⬆ Încarcă fișier');
+    const fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'audio/*,video/*'; fi.hidden = true;
+    up.onclick = () => { if (opts.canStart && !opts.canStart()) return; audioCtx(); fi.click(); };
+    fi.onchange = async () => {
+      const f = fi.files && fi.files[0]; fi.value = '';
+      if (!f) return;
+      st.textContent = 'Analizez…';
+      playback.src = URL.createObjectURL(f); playback.hidden = false;
+      try {
+        const buf = await decode(await f.arrayBuffer());
+        const m = VA.analyze(toMono(buf), buf.sampleRate);
+        st.textContent = '';
+        opts.onDone(m);
+      } catch (e) { st.textContent = 'Nu am putut citi fișierul. Folosește m4a, mp3, wav sau webm.'; }
+    };
+    row.append(btn, up, st, fi);
     host.append(row);
     const playback = document.createElement('audio');
     playback.controls = true; playback.hidden = true;
